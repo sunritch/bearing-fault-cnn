@@ -1,0 +1,10 @@
+              precision    recall  f1-score   support
+
+      Normal     1.0000    1.0000    1.0000        59
+       Inner     0.9365    1.0000    0.9672        59
+       Outer     1.0000    1.0000    1.0000        59
+        Ball     1.0000    0.9322    0.9649        59
+
+    accuracy                         0.9831       236
+   macro avg     0.9841    0.9831    0.9830       236
+weighted avg     0.9841    0.9831    0.9830       236

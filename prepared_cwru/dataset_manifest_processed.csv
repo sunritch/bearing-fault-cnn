@@ -1,0 +1,17 @@
+﻿filename,class_name,label,load_hp,rpm_approx,split,de_key,raw_len_48k,resampled_len_12k,duration_s,num_windows_2048,status
+Normal_0.mat,Normal,0,0,1797,train,X097_DE_time,243938,60985,5.082,29,OK
+Inner_0.mat,Inner,1,0,1797,train,X109_DE_time,243938,60985,5.082,29,OK
+Outer_0.mat,Outer,2,0,1797,train,X135_DE_time,243538,60885,5.074,29,OK
+Ball_0.mat,Ball,3,0,1797,train,X122_DE_time,244739,61185,5.099,29,OK
+Normal_1.mat,Normal,0,1,1772,train,X098_DE_time,483903,120976,10.081,59,OK
+Inner_1.mat,Inner,1,1,1772,train,X110_DE_time,486224,121556,10.13,59,OK
+Outer_1.mat,Outer,2,1,1772,train,X136_DE_time,486804,121701,10.142,59,OK
+Ball_1.mat,Ball,3,1,1772,train,X123_DE_time,487384,121846,10.154,59,OK
+Normal_2.mat,Normal,0,2,1750,val,X099_DE_time,485063,121266,10.105,59,OK
+Inner_2.mat,Inner,1,2,1750,val,X111_DE_time,485643,121411,10.118,59,OK
+Outer_2.mat,Outer,2,2,1750,val,X137_DE_time,486804,121701,10.142,59,OK
+Ball_2.mat,Ball,3,2,1750,val,X124_DE_time,486804,121701,10.142,59,OK
+Normal_3.mat,Normal,0,3,1730,test,X100_DE_time,485643,121411,10.118,59,OK
+Inner_3.mat,Inner,1,3,1730,test,X112_DE_time,485643,121411,10.118,59,OK
+Outer_3.mat,Outer,2,3,1730,test,X138_DE_time,487964,121991,10.166,59,OK
+Ball_3.mat,Ball,3,3,1730,test,X125_DE_time,488545,122137,10.178,59,OK
