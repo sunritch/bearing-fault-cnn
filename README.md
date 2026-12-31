@@ -8,7 +8,7 @@ Four-class rolling bearing fault diagnosis (**Normal**, **Inner**, **Outer**, **
 bearing-fault-cnn/
 ├── src/
 │   ├── prepare_cwru.py         # Legacy preprocessing and load-based split
-│   ├── bearing_demo.py         # Legacy Week 1 simulation and training
+│   ├── bearing_demo.py         # Phase 1 baseline simulation and training
 │   ├── bearing_experiment.py   # Verified simulation, CNN/SVM and noise evaluation
 │   ├── download_cwru.py        # Official CWRU download manifest
 │   ├── verify_prepared.py      # Preprocessed data verification
@@ -16,11 +16,13 @@ bearing-fault-cnn/
 │   ├── analyze_results.py      # Experiment result analysis
 │   └── optimize_experiment.py  # V2: multi-seed and cross-load experiments
 ├── tests/
-│   └── test_optimize_experiment.py
+│   ├── test_optimize_experiment.py
+│   └── test_legacy_output_policy.py
 ├── docs/
 │   ├── diagnosis_readme.md     # Verified reproduction instructions
-│   ├── stage_report.md         # Chinese stage report
-│   └── optimization.md        # V2 experiment protocol and commands
+│   ├── stage_report.md         # Phase 1–2 technical report
+│   ├── optimization.md        # V2 experiment protocol and archive provenance
+│   └── version_control.md     # Source and artifact retention policy
 ├── data/                       # (Not committed) 16 raw CWRU MAT files
 ├── prepared_cwru/              # Manifest CSV; preprocessed NPZ files ignored
 ├── results/                    # Historical and selected new experiment outputs
@@ -31,9 +33,17 @@ bearing-fault-cnn/
 └── .gitignore
 ```
 
+## Research Phases
+
+- Phase 1 — Mechanism analysis, signal simulation, dataset preparation and initial CNN baseline.
+- Phase 2 — Verified CNN/SVM comparisons, robustness, noise augmentation and independent audit.
+- Phase 3 — Multi-seed optimization, rotated load splits and controlled noise protocols.
+
+These phases describe research tasks, not calendar deadlines. The Phase 1 baseline, Phase 2 audit and Phase 3 archives use different experimental protocols.
+
 ## 1. Environment Setup (with `uv`)
 
-Make sure [`uv`](https://docs.astral.sh/uv/) is installed, then clone the repository and recreate the environment:
+For Phase 2 and Phase 3, use the separate CPU environment described in [the reproduction guide](docs/diagnosis_readme.md). The following environment is retained for historical Phase 1 reproduction. The pinned `requirements.txt` includes platform-specific CUDA packages and may not install on every operating system. Make sure [`uv`](https://docs.astral.sh/uv/) is installed, then clone the repository:
 
 ```bash
 git clone https://github.com/sunritch/bearing-fault-cnn.git
@@ -66,23 +76,30 @@ rate confirmed by the MAT metadata. See the stage report for the sensitivity
 experiment using a 12 kHz normal baseline. The verified reader selects
 `X099_DE_time` from `Normal_2.mat` to exclude the additional duplicate channel.
 
-## 3. Reproduce Week 1 Results
+## 3. Phase 1 — Baseline Reproduction
+
+Use a new or empty output directory for each invocation. The preprocessing
+command creates a standalone dataset archive and manifest; the baseline CNN
+reads and preprocesses MAT files independently, not the generated NPZ.
+Without an explicit `--out`, preprocessing writes to `prepared_reproduce/`
+and the baseline demo writes to `results/local/legacy_<mode>/`. Both locations
+are ignored by Git, and nonempty output directories are rejected.
 
 ```bash
 # 1. Inspect, anti-alias downsample (48 kHz -> 12 kHz), window (L=2048), normalize, and split
-uv run python src/prepare_cwru.py --data data --out prepared_cwru
+uv run python src/prepare_cwru.py --data data --out prepared_reproduce
 
 # 2. Generate simulated vibration waveforms & Hilbert envelope spectra
-uv run python src/bearing_demo.py --mode plot --out results/plot_sim
+uv run python src/bearing_demo.py --mode plot --out results/reproduced/plot_sim
 
 # 3. Train & evaluate 1D-CNN on synthetic data
-uv run python src/bearing_demo.py --mode sim --epochs 20 --out results/sim_cnn
+uv run python src/bearing_demo.py --mode sim --epochs 20 --out results/reproduced/sim_cnn
 
 # 4. Train on CWRU 0/1 HP, validate on 2 HP, test on held-out 3 HP (same bearing set)
-uv run python src/bearing_demo.py --mode cwru --data data --epochs 20 --out results/cwru_cnn
+uv run python src/bearing_demo.py --mode cwru --data data --epochs 20 --out results/reproduced/cwru_cnn
 ```
 
-## 4. Week 1 Baseline Result (CWRU 3 HP Test Set)
+## 4. Phase 1 — Historical Baseline Results (CWRU 3 HP Test Set)
 
 | Class | Precision | Recall | F1-score | Support |
 | :--- | ---: | ---: | ---: | ---: |
@@ -96,20 +113,19 @@ uv run python src/bearing_demo.py --mode cwru --data data --epochs 20 --out resu
 
 > Only 4 errors occurred on the 236-sample 3 HP test set (all 4 were `Ball` misclassified as `Inner`). This split evaluates cross-load adaptation on the same faulty bearing set rather than generalization to unseen bearings.
 
-## 5. Verified Bearing Diagnosis Experiments
+## 5. Phase 2 — Verified Diagnosis and Robustness
 
 The legacy scripts and result folders above are retained as the historical baseline.
-The checked extension is described in [Diagnosis experiments and reproduction](docs/diagnosis_readme.md) and the [Chinese stage report](docs/stage_report.md).
+The checked extension is described in [Diagnosis experiments and reproduction](docs/diagnosis_readme.md) and the [Phase 1–2 technical report](docs/stage_report.md).
 
-New entry point: `src/bearing_experiment.py`; the download script loads the tracked official list in `docs/cwru_download_manifest.csv`. All 16 MAT records use their documented drive-end channel, including X099_DE_time in Normal_2.mat. This extension includes sim/CWRU CNN and SVM, noise augmentation, fixed-model noise evaluation, sampling-rate sensitivity, and an end-to-end audit.
+Phase 2 entry point: `src/bearing_experiment.py`; the download script loads the tracked official list in `docs/cwru_download_manifest.csv`. All 16 MAT records use their documented drive-end channel, including X099_DE_time in Normal_2.mat. This extension includes sim/CWRU CNN and SVM, noise augmentation, fixed-model noise evaluation, sampling-rate sensitivity, and an end-to-end audit.
 
 Reproducing the historical README with newer dependencies may give different results. For the checked experiment use its separate CPU environment and follow the reproduction instructions. The original 232/236 result above is a historical result, not the new audit.
 
-## 6. V2 Optimization Experiments
+## 6. Phase 3 — Optimization Experiments (V2)
 
-The optional V2 extension adds `src/optimize_experiment.py`, keeping the
-17,220-parameter 1D-CNN and historical scripts/results unchanged. Apply the
-V2 algorithm patch before using this section. It supports:
+The V2 runner is included at `src/optimize_experiment.py`. It keeps the
+17,220-parameter 1D-CNN and the historical scripts/results unchanged. It supports:
 
 - Five default independent training seeds (42, 52, 62, 72, 82).
 - Four load rotations with disjoint original records (`--all-loads`).
@@ -140,15 +156,16 @@ After placing the 16 MAT files in `data/`, run a one-epoch smoke check.
 The output directory must be new or empty.
 
 ```bash
-python src/optimize_experiment.py --seeds 42 --epochs 1 --test-noise white --out results/opt_smoke
+python src/optimize_experiment.py --seeds 42 --epochs 1 --test-noise white --out results/local/opt_smoke
 ```
 
 This smoke check is for execution and checkpoint verification, not a performance
 benchmark. The local verification suite covers deterministic noise generation,
 data isolation, original MAT reading with generated fixtures, experiment
 orchestration and metrics. The real PyTorch checkpoint test requires PyTorch
-and the original model code. A complete real-data V2 training run must be
-verified separately before reporting new accuracy values.
+and the original model code. A complete real-data run using the current V2
+protocol must be verified separately before reporting current-protocol
+accuracy values. Earlier optimization archives are recorded below.
 
 ### Controlled experiments
 
@@ -157,16 +174,16 @@ budget and test conditions. Use new output directories for each run.
 
 ```bash
 # No augmentation
-python src/optimize_experiment.py --out results/opt_baseline
+python src/optimize_experiment.py --out results/local/opt_baseline
 
 # White-noise augmentation
-python src/optimize_experiment.py --augmentation white --out results/opt_white
+python src/optimize_experiment.py --augmentation white --out results/local/opt_white
 
 # Mixed-noise augmentation
-python src/optimize_experiment.py --augmentation mixed --out results/opt_mixed
+python src/optimize_experiment.py --augmentation mixed --out results/local/opt_mixed
 
 # Four load rotations
-python src/optimize_experiment.py --all-loads --augmentation mixed --out results/opt_cross_load
+python src/optimize_experiment.py --all-loads --augmentation mixed --out results/local/opt_cross_load
 ```
 
 To compare robust validation selection, pass `--selection robust` to every
@@ -185,19 +202,23 @@ limitations are described in [V2 optimization protocol](docs/optimization.md).
 | `metrics.csv` | Per-model accuracy, Macro-F1, noise seed and confusion matrix |
 | `summary.csv` | Means, training-seed SD and within-model noise-seed SD |
 
-Raw MAT data, NPZ files, weights, virtual environments and smoke-check
-directories are ignored. Formal optimization CSV/JSON outputs and selected
-plots can be committed after verification; the V2 runner itself writes
-CSV/JSON metrics, not plot images. Existing tracked historical files are
-unaffected by ignore rules.
+Keep new runs in `results/local/` or `results/reproduced/` so they cannot
+overwrite tracked evidence. Raw MAT data, NPZ files, weights, virtual
+environments and smoke-check directories are ignored. Review and promote
+formal CSV/JSON results and selected plots only after verification. See
+[Version control and artifact policy](docs/version_control.md).
 
 ### Interpretation
 
-The Week 1 baseline, verified historical experiments and new V2 experiments
-have different protocols and must be reported separately. V2 does not yet
-establish an improvement until real-data training and evaluation have been
-completed. Rotated CWRU loads retain the same bearing specimens, so they
-assess cross-load performance rather than unseen-bearing generalization.
+The Phase 1 baseline, Phase 2 verified results and Phase 3 optimization
+archives use different protocols and must be reported separately. The tracked
+`opt_baseline`, `opt_mixed` and `opt_cross_load` archives predate the current
+shared selection schema: their configurations omit `selection`, the Adam runs
+record weight decay of 1e-4, and the cross-load run changes optimizer, epoch
+budget and scheduling. See [archive provenance](docs/optimization.md#archived-optimization-runs).
+They are exploratory evidence, not a verified controlled comparison of the
+current V2 defaults. Rotated CWRU loads retain the same bearing specimens,
+so they assess cross-load performance rather than unseen-bearing generalization.
 Gaussian, colored and impulsive added noise are modeled perturbations, not
 measured industrial noise; the normal baseline sampling-rate assumption
 also remains a limitation. Do not use test scores to tune the models.

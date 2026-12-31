@@ -1,20 +1,20 @@
-# Independent optimization experiments
+# Phase 3 — Independent optimization experiments
 
-This additive extension targets the repository layout at commit 8f1036a.
+This runner extends the verified Phase 2 repository layout at commit 8f1036a.
 It does not replace the existing `src/bearing_experiment.py`, historical
 results, audit scripts, or model architecture. It reuses the verified
 `real`, `norm`, `features` and `model` functions with their existing
-signatures. The new results are exploratory and are not the old audits.
+signatures. The optimization results are exploratory and are not the Phase 2 audits.
 
 ## Setup
 
 Follow the repository's existing verified CPU reproduction environment and
 download the 16 documented CWRU MAT files. No new runtime dependency is
-introduced. Run from the repository root.
+introduced. Activate the separate CPU environment (see [the reproduction guide](diagnosis_readme.md)) or use its Python executable. Run from the repository root.
 
 ```sh
-uv run python -m unittest discover -s tests -v
-uv run python src/optimize_experiment.py --help
+python -m unittest discover -s tests -v
+python src/optimize_experiment.py --help
 ```
 
 ## Recommended controlled experiment
@@ -25,22 +25,22 @@ To test robust validation selection instead, pass `--selection robust` to **ever
 
 ```sh
 # New experiment baseline: default model, Adam and no augmentation.
-uv run python src/optimize_experiment.py --out results/opt_baseline
+python src/optimize_experiment.py --out results/local/opt_baseline
 
 # Change one factor: white training noise.
-uv run python src/optimize_experiment.py --augmentation white --out results/opt_white
+python src/optimize_experiment.py --augmentation white --out results/local/opt_white
 
 # Change one factor: diverse training noise.
-uv run python src/optimize_experiment.py --augmentation mixed --out results/opt_mixed
+python src/optimize_experiment.py --augmentation mixed --out results/local/opt_mixed
 
 # Candidate optimizer/scheduler experiment: multiple factors change here.
-uv run python src/optimize_experiment.py --augmentation mixed --optimizer adamw --scheduler --patience 10 --epochs 40 --out results/opt_adamw
+python src/optimize_experiment.py --augmentation mixed --optimizer adamw --scheduler --patience 10 --epochs 40 --out results/local/opt_adamw
 
 # Cross-load exploration (four folds and five training seeds each).
-uv run python src/optimize_experiment.py --all-loads --augmentation mixed --out results/opt_cross_load
+python src/optimize_experiment.py --all-loads --augmentation mixed --out results/local/opt_cross_load
 
 # Run a small local smoke experiment when MAT files and torch are available.
-uv run python src/optimize_experiment.py --seeds 42 --epochs 1 --test-noise white --out results/opt_smoke
+python src/optimize_experiment.py --seeds 42 --epochs 1 --test-noise white --out results/local/opt_smoke
 ```
 
 To isolate AdamW from scheduler/epoch budget effects, use additional runs
@@ -106,3 +106,30 @@ When the original source and PyTorch are present, it additionally tests
 the original MAT reader with generated fixtures and a one-epoch checkpoint
 round-trip using the original CNN. These checks are not a real-data
 performance benchmark.
+
+
+## Archived optimization runs
+
+The repository snapshot at commit `a3849bd` contains the following formal
+optimization outputs. Keep their original JSON/CSV files unchanged:
+
+| Archive | Folds / CNN seeds | Optimizer | Epoch budget | Augmentation |
+|---|---:|---|---:|---|
+| `results/opt_baseline/` | 1 / 5 | Adam, weight decay 1e-4 | 20 | none |
+| `results/opt_mixed/` | 1 / 5 | Adam, weight decay 1e-4 | 20 | mixed |
+| `results/opt_cross_load/` | 4 / 5 per fold | AdamW, weight decay 1e-4 | 40 | mixed |
+
+The cross-load archive also enables scheduling and early stopping (patience 10).
+All three archives report CPU execution with Python 3.11.18, NumPy 2.4.6 and
+PyTorch 2.16.0+cu132. Their configuration and checkpoint JSON omit the current
+`selection` field; their summaries predate the within-model noise SD columns.
+The baseline training history has clean validation scores, while the mixed
+archive has selection scores that differ from clean validation Macro-F1.
+The exact earlier selection protocol is not established by the saved metadata.
+
+Consequently these are historical optimization results, not an independently
+verified run of the current V2 defaults or a one-factor augmentation ablation.
+Do not silently add or alter missing metadata. The current default Adam weight
+decay is zero and the current default selection is clean Macro-F1 for every
+policy. Re-run matched experiments with the current source, keeping the old
+archives intact. New runs belong under `results/local/` until reviewed.

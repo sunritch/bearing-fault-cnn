@@ -1,121 +1,223 @@
-# 基于卷积神经网络的滚动轴承故障诊断技术
-## 第一、二周阶段工作报告
+# Rolling Bearing Fault Diagnosis with a Convolutional Neural Network
 
-### 一、研究目的与技术路线
+## Phase 1–2 Technical Report
 
-本课题针对正常、内圈、外圈、滚动体四种状态，研究局部损伤引起的周期冲击，从驱动端振动序列建立轻量化 CNN 诊断模型，并用传统支持向量机建立基线。技术路线为：故障机理 → 数学仿真及包络分析 → CWRU 官方数据获取与检查 → 原始记录按载荷划分 → 抗混叠重采样与切片 → 模型训练 → 独立测试 → 抗噪对比 → 训练端噪声增强。
+### 1. Research objective and workflow
 
-### 二、第一周任务
+This project investigates four bearing conditions: normal, inner-race fault,
+outer-race fault and rolling-element fault. Periodic impacts caused by localized
+damage are studied using drive-end vibration sequences. A lightweight CNN is
+compared with a conventional support vector machine (SVM). The workflow is
+fault mechanism → mathematical simulation and envelope analysis → official CWRU
+data acquisition and inspection → source-record split by load → anti-alias
+resampling and windowing → model training → independent test → noise robustness
+comparison → training-time noise augmentation.
 
-**1. 文献知识与设计依据**
+### 2. Phase 1 — Foundations and baseline development
 
-| 文献 | 主要知识 | 对应项目 |
+#### 2.1 Literature and design rationale
+
+| Reference | Key concepts | Project application |
 |---|---|---|
-| Randall & Antoni (2011) | 局部损伤产生冲击，结构共振承载冲击周期信息；Hilbert 包络解调可以提取重复频率；实际可先带通滤波。 | simulate、signal_plot |
-| Smith & Randall (2015) | CWRU 实验台、特征频率、记录差异与基准诊断；实测信号不一定符合简单周期模型。 | 数据选择、包络谱比较 |
-| Zhang et al. (2017) | 宽首层卷积与窄后续卷积从原始振动信号学习特征；通过噪声与跨载荷评价鲁棒性。 | 轻量化 CNN、抗噪实验 |
-| Lei et al. (2020) | 故障诊断从人工特征、机器学习向深度特征学习发展；工业部署须考虑域偏移。 | 技术路线、局限性 |
-| Kiranyaz et al. (2021) | 一维卷积沿序列滑动，权重共享；激活、池化、全连接构建分类器。 | Conv1d、MaxPool1d |
-| Cortes & Vapnik (1995) | 最大间隔分类；通过核函数处理非线性边界。 | RBF-SVM |
-| Kingma & Ba (2015) | Adam 用梯度一阶、二阶矩及偏差修正自适应更新参数。 | Adam，lr=0.001 |
-| Ioffe & Szegedy (2015) | Batch Normalization 改善训练；推理用运行统计量。 | BatchNorm1d |
-| Srivastava et al. (2014) | Dropout 随机屏蔽激活，缓解过拟合。 | Dropout=0.2 |
-| Wheat et al. (2024) | 振动片段的划分方式会显著影响评估；同源数据混入训练和测试可高估泛化。 | 按原始记录与载荷划分 |
+| Randall & Antoni (2011) | Localized defects produce impacts; structural resonance carries impact periodicity. Hilbert envelope demodulation can extract repetition frequencies; band-pass filtering can precede demodulation. | `simulate`, `signal_plot` |
+| Smith & Randall (2015) | CWRU test rig, characteristic frequencies, record differences and benchmark diagnosis; measurements need not match a simple periodic model. | Dataset selection, envelope spectra |
+| Zhang et al. (2017) | A wide first convolution and narrower subsequent convolutions learn features from raw vibration; noise and cross-load tests assess robustness. | Lightweight CNN, noise evaluation |
+| Lei et al. (2020) | Diagnosis has progressed from handcrafted features to machine learning and deep feature learning; industrial deployment must account for domain shift. | Workflow and limitations |
+| Kiranyaz et al. (2021) | One-dimensional convolution slides along the sequence with shared weights; activations, pooling and fully connected layers form a classifier. | Conv1d, MaxPool1d |
+| Cortes & Vapnik (1995) | Maximum-margin classification with kernels for nonlinear decision boundaries. | RBF-SVM |
+| Kingma & Ba (2015) | Adam uses first and second gradient moments and bias correction for adaptive optimization. | Adam, learning rate 0.001 |
+| Ioffe & Szegedy (2015) | Batch normalization assists training and uses running statistics at inference. | BatchNorm1d |
+| Srivastava et al. (2014) | Dropout randomly suppresses activations to mitigate overfitting. | Dropout=0.2 |
+| Wheat et al. (2024) | Window splitting can substantially affect evaluation; mixing segments from the same source across training and test can overestimate generalization. | Source-record and load separation |
 
-**2. 故障频率**
+#### 2.2 Characteristic fault frequencies
 
-假设外圈固定、内圈旋转、滚动体无滑动。轴转速 n（rpm），转频 fr=n/60（Hz），滚动体数 Z、滚动体直径 d、节圆直径 D、接触角 θ。令 q=(d/D)cosθ。保持架转频 FTF=fr(1−q)/2，所以外圈通过频率 BPFO=Z·FTF；内圈相对保持架的转速为 fr−FTF，所以 BPFI=Z(fr−FTF)。依据两接触点的纯滚动约束，滚动体自转 BSF=(D/2d)fr(1−q²)。
+Assume a stationary outer race, rotating inner race and no rolling-element
+slip. Let shaft speed be n (rpm), rotational frequency fr=n/60 (Hz), number of
+rolling elements Z, rolling-element diameter d, pitch diameter D and contact
+angle θ. Define q=(d/D)cosθ. The cage frequency is FTF=fr(1−q)/2, so the
+outer-race ball-pass frequency is BPFO=Z·FTF. The inner race rotates relative
+to the cage at fr−FTF, giving BPFI=Z(fr−FTF). The pure-rolling constraints at
+the two contacts give BSF=(D/2d)fr(1−q²).
 
-| 特征 | 公式 | 1800 rpm 理论值(Hz) |
+| Characteristic frequency | Formula | Theoretical value at 1800 rpm (Hz) |
 |---|---|---:|
 | BPFI | Z fr(1+q)/2 | 162.456 |
 | BPFO | Z fr(1−q)/2 | 107.544 |
 | BSF | (D/2d)fr(1−q²) | 70.703 |
-| 2×BSF | 两次接触冲击频率近似 | 141.405 |
+| 2×BSF | Approximate impact frequency from two contacts | 141.405 |
 | FTF | fr(1−q)/2 | 11.948 |
 
-采用任务书 SKF 6205 倍数，实际可能因滑移偏离理论值。
+The SKF 6205 frequency multipliers specified in the project brief are used.
+Actual values may deviate because of slip.
 
-**3. 仿真和频谱**
+#### 2.3 Simulation and spectral analysis
 
-正常信号为低频转频背景和随机噪声；故障信号叠加衰减正弦响应 h(t)=exp(−βt)sin(2πfₙt)（t≥0，否则为0），冲击间隔约 1/f_fault，时移标准差0.15 ms。内圈故障幅值受转频调制，滚动体受保持架频率调制，外圈近似稳态冲击。β=180–360 s⁻¹、共振频率2200–3200 Hz；绘图5 dB、1800 rpm、采样率12 kHz、记录2 s。包络 e=|x+jH(x)|，去均值、Hann加窗后FFT，频率分辨率0.5 Hz。模型训练仿真信号采用独立种子10/20/30、每类240/60/60段、SNR随机0–12 dB。
+The normal signal consists of a low-frequency rotational background and
+random noise. Fault signals add a damped sinusoidal response
+h(t)=exp(−βt)sin(2πfₙt) for t≥0 (zero otherwise), with impact spacing of
+approximately 1/f_fault and timing jitter SD of 0.15 ms. Inner-race amplitudes
+are modulated by shaft rotation, rolling-element amplitudes by the cage
+frequency, and outer-race impacts are approximately stationary. The decay
+coefficient β is 180–360 s⁻¹ and resonance frequency is 2200–3200 Hz. The
+plotting protocol uses 5 dB, 1800 rpm, 12 kHz sampling and two-second records.
+The envelope e=|x+jH(x)| is mean-centered, Hann-windowed and transformed by
+FFT with 0.5 Hz frequency resolution. Simulated training, validation and test
+signals use independent seeds 10/20/30, respectively, with 240/60/60 windows
+per class and random SNR from 0 to 12 dB.
 
-![内圈仿真](../results/sim/Inner_signal.png)
+![Simulated inner-race fault](../results/sim/Inner_signal.png)
 
-其余图及理论频率附近±5 Hz的局部谱峰见 results/sim/ 和 frequency_check.csv。仿真理论/局部峰（Hz）分别为 Inner 162.456/162.5、Outer 107.544/107.5、Ball 141.405/141.5。实测3 HP的理论/局部峰分别为 Inner 155.326/155.0、Outer 103.063/103.5、Ball 135.199/132.0。滚动体局部谱峰偏差约3.2 Hz，应结合滑移、调制与共振分析，不可声称所有峰精确吻合。局部峰是检验候选频率，不是无监督检出故障的充分证据。这里采用全频带Hilbert包络，实际可先选择共振频带。
+Other figures and local peaks within ±5 Hz of theoretical frequencies are in
+`results/sim/` and its `frequency_check.csv`. The simulated theoretical/local
+peak frequencies (Hz) are Inner 162.456/162.5, Outer 107.544/107.5 and
+Ball 141.405/141.5. For measured 3 HP data the values are Inner 155.326/155.0,
+Outer 103.063/103.5 and Ball 135.199/132.0. The rolling-element peak deviates
+by about 3.2 Hz; consider slip, modulation and resonance instead of claiming
+exact agreement. Local peaks check candidate frequencies, not independent
+unsupervised fault detection. Full-band Hilbert envelopes are used here; a
+resonance band may be selected first in practical applications.
 
-**4. 实测数据**
+#### 2.4 Measured dataset
 
-CWRU驱动端0.007英寸缺陷（0.1778 mm），外圈6点钟位置，载荷0—3 HP；16个官方文件已经下载并验证。故障数据来自官方48 kHz页面；正常基线使用48 kHz原始采样率假设（任务书及文献[11]的描述）。不同公开研究对正常基线采样率的表述并不一致，官方总页未分别标注这四份记录的采样率，MAT本身亦不提供可靠采样率字段。采样率假设须保留为局限，不能称已由MAT文件确证。统一 resample_poly(1,4) 至12 kHz；2048点窗口、2048步长（0.17067 s），逐窗 Z-score。标签 Normal=0、Inner=1、Outer=2、Ball=3。先按载荷划分再切片，未混用文件。官方 Normal_2.mat 内含来自 Normal_1 的 X098_DE_time，必须用 X099_DE_time；已对16个选定通道计算 SHA256 并核对不重复。
+CWRU drive-end records use 0.007-inch (0.1778 mm) defects, with the outer-race
+fault centered at six o'clock, and loads from 0 to 3 HP. All 16 official records
+were downloaded and verified in the original experiment. Fault recordings
+come from the official 48 kHz page. The main protocol assumes a 48 kHz
+normal baseline based on the project brief and reference [11]. Published
+descriptions of the normal baseline rate vary; the official overview does not
+individually label the sampling rates of the four normal records, and the MAT
+files do not contain a reliable sampling-rate field. This assumption is a
+limitation, not a quantity verified from MAT metadata.
 
-| 集合 | 载荷 | 文件数 | 每类窗口数 | 总窗口 |
+The main protocol uses `resample_poly(1,4)` to obtain 12 kHz and 2048-point
+nonoverlapping windows (0.17067 s), with per-window z-score normalization.
+Labels are Normal=0, Inner=1, Outer=2 and Ball=3. Original records are split by
+load before windowing, without mixing files. Official `Normal_2.mat` contains
+`X098_DE_time` from `Normal_1.mat`; select `X099_DE_time` instead. The 16
+selected channel SHA-256 hashes were checked for uniqueness.
+
+| Split | Load | Number of files | Windows per class | Total windows |
 |---|---|---:|---:|---:|
-| 训练 | 0、1 HP | 8 | 88 | 352 |
-| 验证 | 2 HP | 4 | 59 | 236 |
-| 测试 | 3 HP | 4 | 59 | 236 |
+| Training | 0, 1 HP | 8 | 88 | 352 |
+| Validation | 2 HP | 4 | 59 | 236 |
+| Test | 3 HP | 4 | 59 | 236 |
 
-精确原始长度、通道名、转速（MAT缺失时用名义转速）、哈希及划分见 docs/cwru_preprocessing_manifest.csv。三份 NPZ 包含 X、y、raw、source、start，已通过尺寸、标准化及文件隔离检查。
+Exact source lengths, channel names, speed (nominal if missing from the MAT
+record), hashes and split assignments are in `docs/cwru_preprocessing_manifest.csv`.
+The three NPZ files contain X, y, raw, source and start; their shapes,
+normalization and source separation were checked.
 
-**5. CNN实现**
+#### 2.5 CNN implementation
 
-| 层 | 参数 | 输出尺寸 |
+| Layer | Configuration | Output shape |
 |---|---|---|
-| 输入 | 一维振动窗 | 1×2048 |
-| 卷积块1 | k=63,s=4,p=31；BN/ReLU/池化2 | 16×256 |
-| 卷积块2 | k=7,s=1,p=3；BN/ReLU/池化2 | 32×128 |
-| 卷积块3 | k=5,s=1,p=2；BN/ReLU/池化2 | 64×64 |
-| 自适应均值池化 | 长度8，展平，Dropout 0.2 | 512 |
-| 全连接 | 512→4 | 4 logits |
+| Input | One-dimensional vibration window | 1×2048 |
+| Convolution block 1 | k=63, s=4, p=31; BN/ReLU/pooling 2 | 16×256 |
+| Convolution block 2 | k=7, s=1, p=3; BN/ReLU/pooling 2 | 32×128 |
+| Convolution block 3 | k=5, s=1, p=2; BN/ReLU/pooling 2 | 64×64 |
+| Adaptive average pooling | Length 8, flatten, dropout 0.2 | 512 |
+| Fully connected | 512→4 | 4 logits |
 
-模型参数17,220，Adam、CrossEntropyLoss、学习率0.001、20 Epoch、批量64、随机种子42。验证准确率最佳时保存权重；不根据测试集选择基础模型。宽首层覆盖63个采样点（约5.25 ms），借鉴WDCNN但不是其原结构复刻。
+The historical verified model has 17,220 trainable parameters, using Adam,
+cross-entropy loss, learning rate 0.001, 20 epochs, batch size 64 and seed 42.
+Weights are saved at the best validation accuracy; test data are not used to
+select the baseline checkpoint. The first kernel covers 63 samples (about
+5.25 ms), inspired by WDCNN rather than an exact replication of its architecture.
 
-### 三、第二周任务
+### 3. Phase 2 — Verified evaluation and robustness
 
-SVM基线采用标准化窗口的峰峰值、峰值因子、峭度、偏度、普通谱频带能量占比、包络谱能量占比，训练集拟合StandardScaler，RBF核；C候选1、10、100，以验证准确率选取（并列取较小C）。CNN和SVM用完全相同的训练、验证和测试窗口。
+The SVM baseline uses peak-to-peak amplitude, crest factor, kurtosis, skewness,
+ordinary spectral band-energy ratios and envelope spectral energy ratios on
+normalized windows. A StandardScaler is fitted on training features and an RBF
+kernel is used. Candidate C values 1, 10 and 100 are selected using validation
+accuracy, with ties resolved toward smaller C. CNN and SVM use identical
+training, validation and test windows.
 
-抗噪定义：Pn=Ps/10^(SNR/10)。原始窗口增加20、10、5、0 dB高斯白噪声；各条件重复3种种子101/102/103，再逐窗标准化。这是追加噪声与原始输入功率的比值，非真实信号的总SNR。
+Added noise is defined by Pn=Ps/10^(SNR/10). Gaussian white noise is added to the
+original windows at 20, 10, 5 and 0 dB, each repeated with seeds 101/102/103,
+followed by per-window normalization. These are added-noise ratios relative to
+original input power, not total SNR of a measured signal.
 
-噪声增强：每轮训练随机将40%窗口保持原样，10%、15%、20%、15%分别追加20、10、5、0 dB噪声。验证模型选取依据原始、5、0 dB验证准确率的平均值；验证噪声种子和测试噪声种子不同。它是看到基础模型测试结果后增加的探索性优化，虽未将测试样本用于训练或选取最佳权重，但测试集已参与研究方向判断，不能把增强结果视为一次全新的盲测；应另用未观察过的工况或轴承确认。
+During each training epoch of the historical augmented experiment, 40% of
+windows remain unchanged; 10%, 15%, 20% and 15% receive added noise at
+20, 10, 5 and 0 dB, respectively. Checkpoints are selected by mean validation
+accuracy across clean, 5 and 0 dB conditions. Validation noise seeds differ
+from test noise seeds. This exploratory optimization was introduced after the
+baseline test was observed. Although test samples were not used for training
+or checkpoint selection, the test outcomes had informed the research direction;
+the augmentation result is not a new blind test. Confirmation requires
+unobserved operating conditions or bearing specimens.
 
-#### 3.1 独立测试结果（本次实际运行）
+#### 3.1 Archived independent test results
 
-| 实验 | 模型 | Accuracy | Macro-F1 | 正确数/总数 |
+| Experiment | Model | Accuracy | Macro-F1 | Correct / total |
 |---|---|---:|---:|---:|
-| 仿真 | CNN | 99.17% | 0.9917 | 238/240 |
-| 仿真 | SVM | 97.50% | 0.9750 | 234/240 |
-| 实测3 HP | CNN | 100.00% | 1.0000 | 236/236 |
-| 实测3 HP | SVM | 100.00% | 1.0000 | 236/236 |
-| 实测3 HP（增强） | CNN | 100.00% | 1.0000 | 236/236 |
+| Simulation | CNN | 99.17% | 0.9917 | 238/240 |
+| Simulation | SVM | 97.50% | 0.9750 | 234/240 |
+| Measured 3 HP | CNN | 100.00% | 1.0000 | 236/236 |
+| Measured 3 HP | SVM | 100.00% | 1.0000 | 236/236 |
+| Measured 3 HP (augmented) | CNN | 100.00% | 1.0000 | 236/236 |
 
-实测基础CNN与SVM均无未加噪测试误判；四类Precision、Recall、F1均为1.000。原仓库README的98.31%（232/236）是旧实验结果，与本次独立复跑结果分开记录。仿真CNN有2个Inner被误判为Outer；本次SVM按验证集选参，不是上一版固定C=10。
+The measured baseline CNN and SVM made no errors on the clean test set;
+precision, recall and F1 were 1.000 for every class. The original README's
+98.31% (232/236) is the Phase 1 historical result, distinct from the Phase 2
+reproduction. The simulated CNN misclassified two Inner windows as Outer.
+The verified SVM uses validation-selected C instead of the earlier fixed C=10.
 
-#### 3.2 CWRU抗噪测试
+#### 3.2 CWRU noise robustness
 
-| 追加SNR | CNN基础 | SVM基础 | CNN增强 |
+| Added SNR | Baseline CNN | Baseline SVM | Augmented CNN |
 |---|---:|---:|---:|
-| 原始 | 100.00% | 100.00% | 100.00% |
+| Clean | 100.00% | 100.00% | 100.00% |
 | 20 dB | 99.86% ± 0.24 | 100.00% ± 0.00 | 100.00% ± 0.00 |
 | 10 dB | 95.90% ± 1.07 | 93.50% ± 1.29 | 100.00% ± 0.00 |
 | 5 dB | 76.98% ± 0.65 | 25.00% ± 0.00 | 100.00% ± 0.00 |
 | 0 dB | 48.73% ± 0.42 | 25.00% ± 0.00 | 99.15% ± 0.00 |
 
-注：±为三个噪声随机种子的样本标准差（百分点），原始仅一次，无重复估计。
+The ± values are sample standard deviations over the three noise seeds,
+expressed in percentage points. Clean evaluation is performed once; there is
+no repeated-noise estimate for it.
 
-![CWRU抗噪比较](../results/cwru_robustness_comparison.png)
+![CWRU noise robustness comparison](../results/cwru_robustness_comparison.png)
 
-- CNN基础0 dB三次合计主要误判：Ball→Inner 177次、Outer→Inner 170次、Normal→Inner 11次、Outer→Ball 5次。
-- SVM基础5 dB三次合计主要误判：Normal→Inner 177次、Outer→Inner 177次、Ball→Inner 177次。
-- CNN增强0 dB三次合计主要误判：Ball→Inner 6次。
+- Baseline CNN at 0 dB, summed over three repetitions: Ball→Inner 177,
+  Outer→Inner 170, Normal→Inner 11 and Outer→Ball 5.
+- Baseline SVM at 5 dB, summed over three repetitions: Normal→Inner 177,
+  Outer→Inner 177 and Ball→Inner 177.
+- Augmented CNN at 0 dB, summed over three repetitions: Ball→Inner 6.
 
-0 dB下基础CNN性能明显下降，SVM出现类别塌缩，表明噪声会改变人工特征分布。训练端噪声增强在此实验中显著改善了鲁棒性，但仅针对相同故障尺寸、传感器位置及人工白噪声；不能推断在真实工业噪声或未知轴承上也有同等表现。基础与增强网络参数量相同，改善来自训练数据和验证策略的组合，不是网络参数增多。增强方案在观察基线结果后提出，属于探索性分析，应另设新轴承或新数据集确认。
+Baseline CNN performance declines markedly at 0 dB and the SVM collapses
+toward one class, showing how noise can alter handcrafted feature distributions.
+Training-time noise augmentation improves robustness in this experiment,
+but only for the same fault size, sensor placement and artificial white noise.
+The results do not establish equal performance with industrial noise or
+unseen bearing specimens. The network size is unchanged; the improvement
+comes from the combination of augmentation and validation strategy. Because
+augmentation followed observation of baseline results, confirm it on a
+separate bearing or dataset.
 
-### 四、验收及局限性
-- 第一周：文献调研、特征频率、四类仿真/包络谱、真实数据获取、16通道检查、抗混叠重采样、划分和CNN训练已完成。
-- 第二周：独立测试、分类指标、混淆矩阵、学习曲线、SVM基线、20/10/5/0 dB抗噪、跨载荷评估及报告整理已完成；另完成噪声增强探索。
-- 同故障试件跨载荷数据可能依然具有共同个体特征；100%准确率不等于新轴承泛化。单次训练种子不能证明训练稳定性；噪声重复实验只评估不同加噪种子的变动。应在第三周增加跨轴承或跨数据集评估及多训练种子。
-- 本报告为阶段工作报告，不是学校格式审定后的最终毕业论文。没有直接修改远端GitHub仓库。
+### 4. Deliverables and limitations
 
-### 五、参考文献与阅读顺序
+- Phase 1: literature review, characteristic frequency analysis, four-class
+  simulation and envelope spectra, measured-data acquisition, 16-channel
+  inspection, anti-alias resampling, record splitting and CNN training.
+- Phase 2: separate test set, classification metrics, confusion matrices,
+  learning curves, SVM baseline, 20/10/5/0 dB noise evaluation, cross-load
+  assessment, documentation and exploratory augmentation.
+- Phase 3: multi-training-seed and rotated-load experiments are implemented in
+  `src/optimize_experiment.py`. See [the optimization guide](optimization.md)
+  for current settings and the provenance of earlier optimization runs.
+- Same-bearing cross-load data may contain shared specimen characteristics.
+  Perfect classification does not establish generalization to unseen bearings.
+  A single training seed cannot establish training stability, and repeated
+  noise seeds quantify noise variation rather than training variation.
+  Independent cross-bearing or cross-dataset evaluation remains future work.
+- This technical report describes research phases and their evidence; it is
+  not the institution's final formatted thesis.
+
+### 5. References and recommended reading order
+
 1. Randall R B, Antoni J. Rolling element bearing diagnostics—A tutorial. MSSP, 2011. https://doi.org/10.1016/j.ymssp.2010.07.017
 2. Smith W A, Randall R B. Rolling element bearing diagnostics using the CWRU data: A benchmark study. MSSP, 2015. https://doi.org/10.1016/j.ymssp.2015.04.021
 3. Zhang W, et al. A New Deep Learning Model for Fault Diagnosis with Good Anti-Noise and Domain Adaptation Ability on Raw Vibration Signals. Sensors, 2017, 17:425. https://doi.org/10.3390/s17020425
@@ -126,23 +228,53 @@ SVM基线采用标准化窗口的峰峰值、峰值因子、峭度、偏度、�
 8. Ioffe S, Szegedy C. Batch Normalization. ICML, 2015. https://proceedings.mlr.press/v37/ioffe15.html
 9. Srivastava N, et al. Dropout: A Simple Way to Prevent Neural Networks from Overfitting. JMLR, 2014. https://jmlr.org/papers/v15/srivastava14a.html
 10. Wheat et al. Impact of Data Leakage in Vibration Signals Used for Bearing Fault Diagnosis, 2024. https://experts.mcmaster.ca/scholarly-works/3490310
-11. Lite and Efficient Deep Learning Model for Bearing Fault Diagnosis Using the CWRU Dataset. https://pmc.ncbi.nlm.nih.gov/articles/PMC10054387/ （正常基线采样率参考）
+11. Lite and Efficient Deep Learning Model for Bearing Fault Diagnosis Using the CWRU Dataset. https://pmc.ncbi.nlm.nih.gov/articles/PMC10054387/ (reference for normal baseline sampling rate)
 12. CWRU Bearing Data Center. https://engineering.case.edu/bearingdatacenter
 
-优先精读1→2→3→5→10，再补4、6—9用于论文绪论和模型原理。本报告中的文献知识为前期整理与公式推导，不代表已逐页精读所有文献。
+Recommended reading: 1 → 2 → 3 → 5 → 10, followed by 4 and 6–9 for background
+and model theory. The notes summarize prior literature review and formula
+derivation; they do not assert that every reference was read page by page.
 
-### 六、交付前独立复核记录
+### 6. Recorded independent verification of Phase 2
 
-- 16个官方MAT文件的文件SHA-256、选定通道SHA-256、长度、文件编号和载荷标签均与清单一致。重新执行抗混叠重采样和切片，824个原始窗口及标准化数组、标签、起点和来源逐点一致。824个原始窗口哈希互异（仅证明无完全相同的窗口，不排除相似信号或相同试件造成的相关性）。
-- 复载仿真、CWRU基准及增强共3组CNN/SVM模型，重新计算78项模型×噪声条件×种子结果，同时校核各类指标、混淆矩阵、噪声幅值、汇总均值/标准差、验证集最佳轮次和SVM C选择结果，全部通过。
-- 同一CPU环境、随机种子42重新从原始MAT训练20轮CWRU基础模型，学习曲线、CNN/SVM模型文件、预测记录、分类报告及抗噪结果与原成果逐字节一致。不代表跨平台或其他随机种子保证相同指标。
-- 正常基线采样率存在公开文献描述差异。为验证这一假设的敏感程度，另外进行假设正常数据12 kHz（故障仍为48 kHz）的基础实验，完全保留原始报告的48 kHz主协议，并非以测试表现选择采样率。
+- File SHA-256, selected-channel SHA-256, lengths, source identifiers and load
+  labels for all 16 official MAT records matched the manifests. Repeating the
+  anti-alias resampling and windowing reproduced all 824 raw windows,
+  normalized arrays, labels, start indices and sources element by element.
+  All 824 raw window hashes were distinct (this rules out exact duplicates,
+  but not correlation from similar signals or common specimens).
+- Reloaded the simulation, CWRU baseline and CWRU augmented CNN/SVM models;
+  recomputed 78 model/condition/noise-seed combinations, checking per-class
+  metrics, confusion matrices, noise amplitudes, means and standard
+  deviations, selected validation epoch and SVM C. All checks passed.
+- A fresh 20-epoch CWRU baseline training from raw MAT records with seed 42
+  in the same CPU environment reproduced the archived learning curves,
+  CNN/SVM files, predictions, classification reports and noise results
+  byte for byte. This does not guarantee identical results across platforms
+  or random seeds.
+- A separate experiment assumes 12 kHz for normal records and 48 kHz for
+  fault records to assess sensitivity to conflicting published sampling-rate
+  descriptions. The original 48 kHz main protocol remains unchanged; sampling
+  rate was not selected on test performance.
 
-| 假设 | 测试窗口数（Normal/Inner/Outer/Ball） | CNN原始准确率 | CNN原始Macro-F1 | CNN 0 dB准确率 | CNN 0 dB Macro-F1 |
+| Assumption | Test windows (Normal/Inner/Outer/Ball) | CNN clean accuracy | CNN clean Macro-F1 | CNN 0 dB accuracy | CNN 0 dB Macro-F1 |
 |---|---|---:|---:|---:|---:|
-| 主协议：正常48 kHz | 236（59/59/59/59） | 100.00% | 1.0000 | 48.73% | 0.3717 |
-| 敏感性：正常12 kHz | 414（237/59/59/59） | 96.38% | 0.9354 | 71.50% | 0.3750 |
+| Main: normal 48 kHz | 236 (59/59/59/59) | 100.00% | 1.0000 | 48.73% | 0.3717 |
+| Sensitivity: normal 12 kHz | 414 (237/59/59/59) | 96.38% | 0.9354 | 71.50% | 0.3750 |
 
-不同采样率假设会同时改变正常窗口的长度及类别数量，不能把两行直接当成等条件模型优劣排名。尤其12 kHz假设下原始测试样本多数为Normal，因此0 dB下71.50%的总体准确率并不意味着识别全部故障能力良好。实际采样率必须依据数据采集元信息而不是分类准确率选取。敏感性数据及权重见 results/sampling_rate_sensitivity/，主实验指标未被替换。
+Different rate assumptions change normal-record window counts and class
+balance, so these rows are not a matched model ranking. Under the 12 kHz
+assumption, most test windows are Normal; 71.50% overall accuracy at 0 dB
+does not imply good diagnosis of all fault classes. Determine actual sampling
+rate from acquisition metadata, not classification accuracy. Sensitivity
+results are archived in `results/sampling_rate_sensitivity/`; associated
+weights can be regenerated. The main experiment results remain unchanged.
 
-复核命令：生成 prepared_diagnosis/ 与 results/reproduced/ 中的三个实验权重后，执行 `uv run python src/audit_experiments.py`。实际执行输出见 docs/final_audit.txt。Git补丁包含已验证的CSV/JSON/PNG结果，不提交原始MAT、NPZ及模型权重，按复现说明重新生成。建议第三周以未参与本次研究决策的轴承/数据集，重新进行独立确认。
+To repeat the Phase 2 audit, regenerate the prepared data in
+`prepared_diagnosis/` and the three experiments under `results/reproduced/`
+using the [dedicated reproduction environment](diagnosis_readme.md), then
+run `python src/audit_experiments.py` with that interpreter. The recorded
+output is in `docs/final_audit.txt`. Track the verified CSV/JSON/PNG results
+and relevant metadata, not raw MAT files, NPZ files or model weights.
+Independent confirmation should use bearing specimens or datasets not used
+for the earlier research decisions.

@@ -292,7 +292,7 @@ def run(args):
     fields = ["fold", "method", "train_seed", "noise", "snr_db", "noise_seed",
               "accuracy", "macro_f1", "correct", "total", "confusion"]
     plans = []
-    # Phase 1: train/select every fold and seed; never evaluate test scores here.
+    # Training pass: select every fold and seed; never evaluate test scores here.
     for index, fold in enumerate(folds):
         validate_fold(fold)
         train_loads, val_load, test_load = fold
@@ -324,7 +324,7 @@ def run(args):
         plans.append((index, folder, test, checkpoints))
         print(f"Trained fold {index}: train={train_loads}, val={val_load}", flush=True)
 
-    # Phase 2: only after every checkpoint is frozen, start test evaluation.
+    # Evaluation pass: start testing only after every checkpoint is frozen.
     # Recreate the same noise for each model; never retain all GPU models.
     for index, folder, test, checkpoints in plans:
         svm = joblib.load(folder / "svm.joblib")

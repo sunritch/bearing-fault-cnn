@@ -1,5 +1,5 @@
 """
-Four-class rolling bearing fault diagnosis using a 1D-CNN (Week 1 baseline).
+Four-class rolling bearing fault diagnosis using a 1D-CNN (Phase 1 baseline).
 
 Modes:
   - plot : Generate simulated time waveforms and envelope spectra (signals.png)
@@ -7,9 +7,9 @@ Modes:
   - cwru : Train and evaluate on CWRU data split by load (0/1 HP train, 2 HP val, 3 HP test)
 
 Usage:
-  uv run python src/bearing_demo.py --mode plot --out results/plot_sim
-  uv run python src/bearing_demo.py --mode sim --epochs 20 --out results/sim_cnn
-  uv run python src/bearing_demo.py --mode cwru --data data --epochs 20 --out results/cwru_cnn
+  uv run python src/bearing_demo.py --mode plot --out results/reproduced/plot_sim
+  uv run python src/bearing_demo.py --mode sim --epochs 20 --out results/reproduced/sim_cnn
+  uv run python src/bearing_demo.py --mode cwru --data data --epochs 20 --out results/reproduced/cwru_cnn
 """
 import argparse
 import copy
@@ -256,7 +256,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description="1D-CNN bearing fault diagnosis simulation and training")
     p.add_argument("--mode", choices=["sim", "cwru", "plot"], default="sim")
     p.add_argument("--data", type=Path, default=Path("data"))
-    p.add_argument("--out", type=Path, default=Path("results"))
+    p.add_argument("--out", type=Path, help="New or empty output directory (default: results/local/legacy_<mode>)")
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--batch-size", type=int, default=64)
     p.add_argument("--lr", type=float, default=0.001)
@@ -264,6 +264,10 @@ if __name__ == "__main__":
     args = p.parse_args()
     if args.epochs < 1:
         p.error("--epochs must be a positive integer")
+    if args.out is None:
+        args.out = Path("results/local") / f"legacy_{args.mode}"
+    if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
+        p.error(f"Output directory must be empty: {args.out}")
     args.out.mkdir(parents=True, exist_ok=True)
     plot_signals(args.out)
     if args.mode != "plot":

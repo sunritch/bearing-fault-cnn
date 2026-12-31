@@ -1,12 +1,12 @@
 """
 CWRU 48 kHz drive-end dataset inspection, anti-aliasing resampling, segmentation,
-per-segment z-score normalization, and leakage-free load-based splitting.
+per-segment z-score normalization, and source-record separation by load.
 
 Usage:
-    uv run python src/prepare_cwru.py --data data --out prepared_cwru
+    uv run python src/prepare_cwru.py --data data --out prepared_reproduce
 
 Prerequisites:
-    Download all 16 .mat files listed in cwru_file_manifest.csv and place them
+    Download all 16 .mat files listed in docs/cwru_download_manifest.csv and place them
     in data/ using the standardized filenames.
 """
 import argparse
@@ -54,6 +54,8 @@ def inspect_and_load_mat(path: Path):
 
 
 def prepare(data_dir: Path, out_dir: Path):
+    if out_dir.exists() and (not out_dir.is_dir() or any(out_dir.iterdir())):
+        raise ValueError(f"Output directory must be empty: {out_dir}")
     out_dir.mkdir(parents=True, exist_ok=True)
     splits = {"train": ([], []), "val": ([], []), "test": ([], [])}
     records = []
@@ -127,9 +129,9 @@ def prepare(data_dir: Path, out_dir: Path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Inspect, preprocess, and split CWRU .mat files without leakage"
+        description="Inspect, preprocess, and split CWRU .mat files by source record"
     )
     parser.add_argument("--data", type=Path, default=Path("data"), help="Raw .mat directory")
-    parser.add_argument("--out", type=Path, default=Path("prepared_cwru"), help="Output directory")
+    parser.add_argument("--out", type=Path, default=Path("prepared_reproduce"), help="New or empty output directory (default: prepared_reproduce)")
     args = parser.parse_args()
     prepare(args.data, args.out)

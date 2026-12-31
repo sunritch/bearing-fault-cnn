@@ -29,11 +29,6 @@ prepared_reproduce/
 results/reproduced/
 results/reproduce_*/
 
-# Local optimization smoke checks only; keep formal optimization CSV/JSON
-# and selected plots trackable (model weights are ignored above).
-/results/opt_smoke*/
-/results/opt_final_check*/
-
 # IDE configuration
 .idea/
 .vscode/
@@ -52,3 +47,25 @@ results/reproduce_*/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Unreviewed local experiment outputs and smoke checks
+# Formal experiment artifacts outside these directories remain trackable.
+/results/local/
+/results/opt_*smoke*/
+/results/opt_final_check*/
+/results/opt_*_scratch*/
+
+# Local credentials and additional generated artifacts
+.env
+.env.*
+!.env.example
+*.safetensors
+*.ckpt
+*.h5
+*.hdf5
+*.npy
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/

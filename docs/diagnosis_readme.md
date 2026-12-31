@@ -1,12 +1,17 @@
-# Rolling Bearing Fault Diagnosis — checked extension
+# Phase 2 — Verified bearing diagnosis and reproduction
 
-在原仓库基础上新增实验与复核程序，保留旧源码、依赖清单、Python版本及历史实验。
-Git 补丁基准为 GitHub main 提交 6a8806a5cb61ba1085730e53a0e6d424fb97a697。
-补丁包含已运行的图表、CSV、分类报告、配置和日志。遵循原仓库忽略规则，不提交 MAT、NPZ、CNN 或 SVM 权重；这些文件由下述命令下载或重新生成。
+The verified extension adds experiment and audit programs while retaining the
+Phase 1 baseline source, requirements, Python version and historical results.
+The original extension was based on commit
+`6a8806a5cb61ba1085730e53a0e6d424fb97a697`. The repository includes archived
+plots, CSV files, classification reports, configurations and verification logs.
+Raw MAT records, NPZ arrays and CNN/SVM weights are deliberately excluded; the
+commands below download or regenerate them.
 
-## 安装
+## Environment
 
-建议单独建立Python 3.12 CPU环境，避免影响原项目的Python 3.11和原 requirements.txt。
+Use a separate Python 3.12 CPU environment to avoid changing the original
+Python 3.11 environment and `requirements.txt`.
 
 ```bash
 uv venv --python 3.12 .venv-diagnosis
@@ -14,9 +19,15 @@ uv pip install --python .venv-diagnosis/bin/python -r requirements-reproduction.
 uv pip install --python .venv-diagnosis/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.16.0+cpu
 ```
 
-Windows 下将 .venv-diagnosis/bin/python 改为 .venv-diagnosis/Scripts/python.exe。
-若精确CPU包在你的平台无法获取，可使用 requirements-diagnosis.txt 中的版本范围及平台对应PyTorch版本，但可能无法逐字节复现存档结果。
-使用独立环境解释器执行下列命令（Linux/macOS）：
+On Windows, replace `.venv-diagnosis/bin/python` with
+`.venv-diagnosis/Scripts/python.exe`. If the exact CPU package is unavailable
+for your platform, use the supported ranges in `requirements-diagnosis.txt`
+and the PyTorch build appropriate to your platform. Byte-for-byte reproduction
+of the archived results is not guaranteed in a different environment.
+
+## Reproduction
+
+Run from the repository root with the dedicated interpreter (Linux/macOS):
 
 ```bash
 .venv-diagnosis/bin/python src/download_cwru.py --data data
@@ -28,25 +39,58 @@ Windows 下将 .venv-diagnosis/bin/python 改为 .venv-diagnosis/Scripts/python.
 .venv-diagnosis/bin/python src/analyze_results.py
 ```
 
-Windows 同样替换解释器路径。若已存在 data/ 中的MAT文件，下载脚本将校验并复用；发现损坏时先备份/移除该文件。
-默认新输出是 prepared_diagnosis/ 和 results/reproduced/，均不会覆盖存档。若已存在非空输出目录，使用其他 --out 路径，之后向审计脚本传入 --prepared 与 --models-root。审计要求训练、验证、测试使用主协议的16份原始数据以及原实验版本和种子；本地环境不同可能有数值差异，严格逐项比对失败不代表用户自行训练的模型一定无效。
-审计自动对比新生成的权重和已提交的历史CSV/JSON结果。也可以只运行数据预处理和 src/verify_prepared.py。
-正常基线48 kHz是主协议假设；12 kHz敏感性结果独立保存在 results/sampling_rate_sensitivity/，不能以模型准确率反推实际采样率。
-复现敏感性实验：
+The download program validates and reuses existing MAT files in `data/`;
+back up or remove a damaged file before retrying.
+
+The default output locations are `prepared_diagnosis/` and
+`results/reproduced/`; these do not overwrite the tracked archives.
+If an output directory is already nonempty, use a different `--out` path
+and pass the corresponding `--prepared` and `--models-root` paths to the
+audit program. Keep its three run subdirectories named `sim`, `cwru` and
+`cwru_noise_augmented`. For `src/analyze_results.py`, pass the matching
+`--prepared` and `--results` options instead. The audit requires the 16 original records, the main
+preprocessing protocol, and the original experiment version and seeds.
+Numerical differences between environments can fail strict comparisons
+without necessarily invalidating a newly trained model.
+
+The audit compares newly generated weights and predictions with tracked
+historical CSV/JSON evidence. To verify only the prepared data, run the
+following command after preprocessing to the default `prepared_diagnosis/`
+path (this small checker assumes that fixed path):
+
+```bash
+.venv-diagnosis/bin/python src/verify_prepared.py
+```
+
+The main protocol assumes 48 kHz for the normal baseline. The 12 kHz sensitivity
+experiment is archived separately in `results/sampling_rate_sensitivity/`.
+Model accuracy cannot determine the true acquisition sampling rate.
+
+Reproduce the sensitivity experiment:
+
 ```bash
 .venv-diagnosis/bin/python src/bearing_experiment.py --mode cwru --normal-fs 12000 --out results/reproduced/sampling_rate_sensitivity
 ```
-仿真绘图：
+
+Generate simulation plots:
+
 ```bash
 .venv-diagnosis/bin/python src/bearing_experiment.py --mode plot --out results/reproduced/plot
 ```
 
-## 结果及文档
-- docs/stage_report.md：阶段报告和文献笔记。
-- docs/cwru_download_manifest.csv：官方 MAT 下载链接和本地命名。
-- docs/cwru_verified_downloads.csv、cwru_preprocessing_manifest.csv：此前实际下载及选定通道哈希、窗口划分。
-- docs/final_audit.txt：实际复核日志。
-- results/sim、cwru、cwru_noise_augmented、sampling_rate_sensitivity：存档结果。
-- results/cwru_robustness_comparison.png：CNN/SVM与增强CNN抗噪对比。
+## Archived evidence and documentation
 
-基准和增强模型的准确率均是特定CWRU跨载荷协议下的结果，不代表未知轴承泛化。增强为观察基准后进行的探索性研究，不能视作新盲测。
+- [Phase 1–2 technical report](stage_report.md): methods, literature notes and results.
+- `cwru_download_manifest.csv`: official MAT URLs and local file names.
+- `cwru_verified_downloads.csv` and `cwru_preprocessing_manifest.csv`: archived file/channel hashes,
+  record provenance and split information.
+- `final_audit.txt`: recorded independent audit output.
+- `results/sim/`, `results/cwru/`, `results/cwru_noise_augmented/` and
+  `results/sampling_rate_sensitivity/`: archived experiment evidence.
+- `results/cwru_robustness_comparison.png`: baseline CNN, SVM and augmented CNN comparison.
+- [Phase 3 optimization](optimization.md): current multi-seed runner and older optimization archives.
+- [Version control and artifact policy](version_control.md): tracked and local files.
+
+Baseline and augmented accuracy values apply only to the stated CWRU
+cross-load protocol, not generalization to new bearing specimens. Augmentation
+was explored after the baseline had been observed, so it is not a new blind test.
