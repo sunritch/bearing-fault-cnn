@@ -1,0 +1,19 @@
+train: 352 exact raw-to-NPZ windows, counts=[88, 88, 88, 88]
+val: 236 exact raw-to-NPZ windows, counts=[59, 59, 59, 59]
+test: 236 exact raw-to-NPZ windows, counts=[59, 59, 59, 59]
+SHA-256: all 16 file and selected channel records match; 824 distinct raw windows; Normal_2 duplicate channel excluded
+sim: 26 model/condition/seed comparisons, per-class metrics, confusion matrices and summaries PASS; selected epoch=3, SVM C=100
+cwru: 26 model/condition/seed comparisons, per-class metrics, confusion matrices and summaries PASS; selected epoch=3, SVM C=1
+cwru_noise_augmented: 26 model/condition/seed comparisons, per-class metrics, confusion matrices and summaries PASS; selected epoch=9, SVM C=1
+AUDIT PASS
+
+Independent 20-epoch CWRU retrain (seed 42, same CPU environment):
+history.csv: byte-for-byte identical
+comparison.csv: byte-for-byte identical
+predictions.csv: byte-for-byte identical
+noise_summary.csv: byte-for-byte identical
+CNN_report.json: byte-for-byte identical
+SVM_report.json: byte-for-byte identical
+noise_confusions.csv: byte-for-byte identical
+cnn.pt: byte-for-byte identical
+svm.joblib: byte-for-byte identical

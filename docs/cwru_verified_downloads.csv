@@ -1,0 +1,17 @@
+filename,source_name,url,raw_points,sha256
+Normal_0.mat,Normal_0,https://engineering.case.edu/sites/default/files/97.mat,243938,16bf48babcf1c7ac224bc1a81cd9eafdb27e42d5cf559761907e067e8eeadf3c
+Normal_1.mat,Normal_1,https://engineering.case.edu/sites/default/files/98.mat,483903,37e6612c05e65c415dcfa2ab27a3fda648a5863160fa898b884a14743044e045
+Normal_2.mat,Normal_2,https://engineering.case.edu/sites/default/files/99.mat,485063,4b97e6b5361f45efb6951dc3b1aebcdb3b89cb69d0f96d6f5c297dd9f45eee75
+Normal_3.mat,Normal_3,https://engineering.case.edu/sites/default/files/100.mat,485643,88a5990cb541320e91505a1d72139e1993500ffe6e292a451011667f4138ca78
+Inner_0.mat,IR007_0,https://engineering.case.edu/sites/default/files/109.mat,243938,daddef5f784879becdf8fefbe2453f11c3cfc8d061a2a671da2f546d1bb48460
+Inner_1.mat,IR007_1,https://engineering.case.edu/sites/default/files/110.mat,486224,9e2bc579af6f4e6d9d26bf63b7ed84ecba7775740d56a3737cc8f04f73c22d1a
+Inner_2.mat,IR007_2,https://engineering.case.edu/sites/default/files/111.mat,485643,a2e64a397a990efb91ba55252a84796f755bda3eb097c4b47cc0730a08dab309
+Inner_3.mat,IR007_3,https://engineering.case.edu/sites/default/files/112.mat,485643,1775db11999f268c6ccf04b3ee19857f90a3636f4a582f1abd9a627f991e72d4
+Outer_0.mat,OR007@6_0,https://engineering.case.edu/sites/default/files/135.mat,243538,5a1c3ceec1f2b58af9e01051e425aa9d31dd018f58a8d31cda25bbdb1ac6dca9
+Outer_1.mat,OR007@6_1,https://engineering.case.edu/sites/default/files/136.mat,486804,37f259eebbc92afa8bd1b445d02af14e83608a48cd7a3cf5c323515ddc2d0f24
+Outer_2.mat,OR007@6_2,https://engineering.case.edu/sites/default/files/137.mat,486804,a81b621153e426aa32848be8157c42bcd81065a28ac7655a9a6597f3889fa3ef
+Outer_3.mat,OR007@6_3,https://engineering.case.edu/sites/default/files/138.mat,487964,b43eeb67badeb129047ddd3658bf673815dc4bd445facb4217eb04653bb2e11d
+Ball_0.mat,B007_0,https://engineering.case.edu/sites/default/files/122.mat,244739,f392129bf3b43360b964d4e5b3479d0797d1647af8359934b0f56b9abab4739a
+Ball_1.mat,B007_1,https://engineering.case.edu/sites/default/files/123.mat,487384,a1932ec4bad2460238088ca523fdcec6498e562e91f86255863d3987d9fcd558
+Ball_2.mat,B007_2,https://engineering.case.edu/sites/default/files/124.mat,486804,88719243f1b7dbe795c108acaf67ca0115c51517ac35a3fe3460eb07917b2a9a
+Ball_3.mat,B007_3,https://engineering.case.edu/sites/default/files/125.mat,488545,2607d0c291ed9a6138aed3eed7015e133f1cf866ac5cdf2251921f08d058f362

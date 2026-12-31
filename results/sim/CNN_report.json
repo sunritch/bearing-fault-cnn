@@ -1,0 +1,39 @@
+{
+  "Normal": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 60.0
+  },
+  "Inner": {
+    "precision": 1.0,
+    "recall": 0.9666666666666667,
+    "f1-score": 0.9830508474576272,
+    "support": 60.0
+  },
+  "Outer": {
+    "precision": 0.967741935483871,
+    "recall": 1.0,
+    "f1-score": 0.9836065573770492,
+    "support": 60.0
+  },
+  "Ball": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 60.0
+  },
+  "accuracy": 0.9916666666666667,
+  "macro avg": {
+    "precision": 0.9919354838709677,
+    "recall": 0.9916666666666667,
+    "f1-score": 0.9916643512086691,
+    "support": 240.0
+  },
+  "weighted avg": {
+    "precision": 0.9919354838709677,
+    "recall": 0.9916666666666667,
+    "f1-score": 0.9916643512086691,
+    "support": 240.0
+  }
+}

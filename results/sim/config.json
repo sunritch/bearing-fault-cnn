@@ -1,0 +1,44 @@
+{
+  "mode": "sim",
+  "augment_noise": false,
+  "seed": 42,
+  "epochs": 20,
+  "target_fs": 12000,
+  "window": 2048,
+  "stride": 2048,
+  "normal_fs": 48000,
+  "fault_fs": 48000,
+  "classes": [
+    "Normal",
+    "Inner",
+    "Outer",
+    "Ball"
+  ],
+  "python": "3.12.16",
+  "counts": {
+    "train": {
+      "Normal": 240,
+      "Inner": 240,
+      "Outer": 240,
+      "Ball": 240
+    },
+    "val": {
+      "Normal": 60,
+      "Inner": 60,
+      "Outer": 60,
+      "Ball": 60
+    },
+    "test": {
+      "Normal": 60,
+      "Inner": 60,
+      "Outer": 60,
+      "Ball": 60
+    }
+  },
+  "torch": "2.16.0+cpu",
+  "parameters": 17220,
+  "best_epoch": 3,
+  "best_validation_accuracy": 1.0,
+  "best_selection_score": 1.0,
+  "svm_C": 100
+}

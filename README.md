@@ -73,3 +73,12 @@ uv run python src/bearing_demo.py --mode cwru --data data --epochs 20 --out resu
 | **Accuracy / Macro avg** | **0.9841** | **0.9831** | **0.9830** | **236** |
 
 > Only 4 errors occurred on the 236-sample 3 HP test set (all 4 were `Ball` misclassified as `Inner`). This split evaluates cross-load adaptation on the same faulty bearing set rather than generalization to unseen bearings.
+
+## 5. Verified Bearing Diagnosis Experiments
+
+The legacy scripts and result folders above are retained as the historical baseline.
+The checked extension is described in [Diagnosis experiments and reproduction](docs/diagnosis_readme.md) and the [Chinese stage report](docs/stage_report.md).
+
+New entry point: `src/bearing_experiment.py`; the download script loads the tracked official list in `docs/cwru_download_manifest.csv`. All 16 MAT records use their documented drive-end channel, including X099_DE_time in Normal_2.mat. This extension includes sim/CWRU CNN and SVM, noise augmentation, fixed-model noise evaluation, sampling-rate sensitivity, and an end-to-end audit.
+
+Reproducing the historical README with newer dependencies may give different results. For the checked experiment use its separate CPU environment and follow the reproduction instructions. The original 232/236 result above is a historical result, not the new audit.

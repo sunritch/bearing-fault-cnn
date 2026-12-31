@@ -1,0 +1,54 @@
+{
+  "mode": "cwru",
+  "augment_noise": true,
+  "seed": 42,
+  "epochs": 20,
+  "target_fs": 12000,
+  "window": 2048,
+  "stride": 2048,
+  "normal_fs": 48000,
+  "fault_fs": 48000,
+  "classes": [
+    "Normal",
+    "Inner",
+    "Outer",
+    "Ball"
+  ],
+  "python": "3.12.16",
+  "counts": {
+    "train": {
+      "Normal": 88,
+      "Inner": 88,
+      "Outer": 88,
+      "Ball": 88
+    },
+    "val": {
+      "Normal": 59,
+      "Inner": 59,
+      "Outer": 59,
+      "Ball": 59
+    },
+    "test": {
+      "Normal": 59,
+      "Inner": 59,
+      "Outer": 59,
+      "Ball": 59
+    }
+  },
+  "train_loads": [
+    0,
+    1
+  ],
+  "validation_loads": [
+    2
+  ],
+  "test_loads": [
+    3
+  ],
+  "torch": "2.16.0+cpu",
+  "parameters": 17220,
+  "best_epoch": 9,
+  "best_validation_accuracy": 1.0,
+  "best_selection_score": 1.0,
+  "svm_C": 1
+}

@@ -1,4 +1,49 @@
+# Python virtual environments
 .venv/
+.venv-diagnosis/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Raw CWRU dataset
 data/
+*.mat
+
+# Preprocessed datasets
 *.npz
+prepared_diagnosis/
+prepared_reproduce/
+
+# Trained model weights
 *.pt
+*.pth
+*.joblib
+*.pkl
+*.onnx
+
+# Reproduced experiment outputs
+results/reproduced/
+results/reproduce_*/
+
+# IDE configuration
+.idea/
+.vscode/
+
+# Temporary files and logs
+*.log
+*.tmp
+*.part
+
+# Git patches and archives
+*.gitpatch
+*.patch
+*.zip
+*.tar.gz
+
+# Operating system files
+.DS_Store
+Thumbs.db

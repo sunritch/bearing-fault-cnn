@@ -1,0 +1,5 @@
+class,rpm,shaft_hz,theory_hz,local_peak_hz,resolution_hz
+Normal,1800,30.0,,,0.5
+Inner,1800,30.0,162.456,162.5,0.5
+Outer,1800,30.0,107.54400000000001,107.5,0.5
+Ball,1800,30.0,141.405,141.5,0.5
