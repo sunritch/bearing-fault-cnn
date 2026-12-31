@@ -205,6 +205,38 @@ class RunnerIntegrationTests(unittest.TestCase):
             verify_split(parts)
             self.assertEqual([part[0].shape for part in parts], [(16,2048), (8,2048), (8,2048)])
 
+    def test_mat_rpm_provenance_and_invalid_metadata(self):
+        from scipy.io import savemat
+        from bearing_experiment import L, NAMES, RPM, SOURCE_IDS, real
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rng = np.random.default_rng(42)
+            for name, source_id in zip(NAMES, SOURCE_IDS):
+                savemat(root / f"{name}_0.mat",
+                        {f"X{source_id:03d}_DE_time": rng.normal(size=L)})
+            path = root / "Normal_0.mat"
+            signal = {"X097_DE_time": rng.normal(size=L)}
+            savemat(path, {**signal, "X097RPM": 1796})
+            manifest = []
+            real(root, [0], 12000, 12000, manifest, "test")
+            self.assertEqual(manifest[0][9:11], [1796, "MAT"])
+            self.assertEqual(manifest[1][9:11], [RPM[0], "nominal"])
+
+            for fields in (
+                {"X097RPM": 1796, "X097_RPM": 1797},
+                {"X097RPM": [1796, 1797]},
+                {"X097RPM": []},
+                {"X097RPM": np.nan},
+                {"X097RPM": -1},
+                {"X097RPM": 0},
+                {"X097RPM": "invalid"},
+                {"X097RPM": 1796 + 1j},
+            ):
+                with self.subTest(fields=fields):
+                    savemat(path, {**signal, **fields})
+                    with self.assertRaisesRegex(ValueError, "RPM"):
+                        real(root, [0], 12000, 12000, [], "test")
+
     @unittest.skipUnless(importlib.util.find_spec("torch") is not None
                          and importlib.util.find_spec("bearing_experiment") is not None,
                          "PyTorch or original bearing_experiment.py unavailable")

@@ -10,6 +10,7 @@ bearing-fault-cnn/
 │   ├── prepare_cwru.py         # Legacy preprocessing and load-based split
 │   ├── bearing_demo.py         # Phase 1 baseline simulation and training
 │   ├── bearing_experiment.py   # Verified simulation, CNN/SVM and noise evaluation
+│   ├── plot_report_figures.py  # Course-design plots, including ordinary FFT spectra
 │   ├── download_cwru.py        # Official CWRU download manifest
 │   ├── verify_prepared.py      # Preprocessed data verification
 │   ├── audit_experiments.py    # Historical experiment audit
@@ -17,7 +18,8 @@ bearing-fault-cnn/
 │   └── optimize_experiment.py  # V2: multi-seed and cross-load experiments
 ├── tests/
 │   ├── test_optimize_experiment.py
-│   └── test_legacy_output_policy.py
+│   ├── test_legacy_output_policy.py
+│   └── test_report_figures.py
 ├── docs/
 │   ├── diagnosis_readme.md     # Verified reproduction instructions
 │   ├── stage_report.md         # Phase 1–2 technical report
@@ -122,10 +124,20 @@ Phase 2 entry point: `src/bearing_experiment.py`; the download script loads the 
 
 Reproducing the historical README with newer dependencies may give different results. For the checked experiment use its separate CPU environment and follow the reproduction instructions. The original 232/236 result above is a historical result, not the new audit.
 
+
+To recreate the course-design figures (including the ordinary FFT spectrum)
+from the simulation function and archived evidence, use:
+
+```bash
+python src/plot_report_figures.py --out results/local/report_figures
+```
+
+See [figure reproduction](docs/diagnosis_readme.md#course-design-figure-reproduction).
+
 ## 6. Phase 3 — Optimization Experiments (V2)
 
 The V2 runner is included at `src/optimize_experiment.py`. It keeps the
-17,220-parameter 1D-CNN and the historical scripts/results unchanged. It supports:
+17,220-parameter 1D-CNN and preserves the historical experiment results. It supports:
 
 - Five default independent training seeds (42, 52, 62, 72, 82).
 - Four load rotations with disjoint original records (`--all-loads`).

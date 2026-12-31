@@ -6,10 +6,10 @@ experimental evidence. Separate archived results from new local runs.
 
 ## Track
 
-- All eight Python modules in `src/` (including the legacy baseline and
+- All Python modules in `src/` (including the legacy baseline and
   preprocessing modules): they reproduce distinct experiments or are required
   by current verification and optimization code.
-- `tests/`: optimization and local-output policy tests using generated fixtures;
+- `tests/`: optimization, local-output policy and report-figure reproduction tests using generated fixtures;
   no raw data or saved models are needed in Git.
 - `README.md`, the English documentation, `.gitignore`, `.python-version`,
   and the three requirements files. The original requirements preserve the

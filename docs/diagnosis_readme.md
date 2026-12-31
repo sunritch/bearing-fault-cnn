@@ -78,6 +78,46 @@ Generate simulation plots:
 .venv-diagnosis/bin/python src/bearing_experiment.py --mode plot --out results/reproduced/plot
 ```
 
+## Course-design figure reproduction
+
+The standalone plotting program reproduces the report's three simulation
+panels, the archived 3 HP envelope panel, training curves and technical block
+diagrams. It does not train models, invent measurements, or change the
+archived CSV/JSON/PNG evidence.
+
+```bash
+.venv-diagnosis/bin/python src/plot_report_figures.py --out results/local/report_figures
+```
+
+| Report figure | Local output |
+| --- | --- |
+| 2-1: simulated time-domain waveforms | `time.png` |
+| 2-2: ordinary FFT amplitude spectra | `spectrum.png` |
+| 2-3: Hilbert envelope spectra | `envelope.png` |
+| 2-4: CWRU 3 HP envelope spectra | `real_envelope.png` |
+| 3-1: preprocessing flow | `preprocess.png` |
+| 4-1: CNN structure | `network.png` |
+| 5-3: training and validation curves | `learning.png` |
+
+All three simulated panels share the same deterministic 2 s records (seed 7,
+1800 r/min, 5 dB, 12 kHz); the time-domain view shows the first 2048 samples.
+The ordinary and envelope spectra use a Hann window and a single-sided FFT,
+with 0.5 Hz bin spacing. Simulated amplitude is in arbitrary units. The
+real-data composite preserves the archived plots and uses RPM values from
+the archived frequency-check CSV; the source amplitude is not independently
+calibrated. Training curves use the archived `history.csv` files only.
+Other classification and robustness figures already exist in the tracked
+experiment archives.
+
+To reproduce only the simulated panels, with no archived inputs:
+
+```bash
+.venv-diagnosis/bin/python src/plot_report_figures.py --simulation-only --out results/local/report_simulation
+```
+
+Use a new or empty output directory. `--results` selects a different archive
+root if needed. The default `results/local/` output is intentionally ignored.
+
 ## Archived evidence and documentation
 
 - [Phase 1–2 technical report](stage_report.md): methods, literature notes and results.

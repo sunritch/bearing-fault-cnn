@@ -44,9 +44,22 @@ def simulate(c,rng,n=L,snr=5,fr=None):
             m=min(len(h),n-j); x[j:j+m]+=a*h[:m]
     return noise(x,snr,rng)
 
+def amplitude_spectrum(x):
+    """Hann-windowed, mean-removed one-sided FFT amplitude."""
+    x = np.asarray(x, dtype=float)
+    if x.ndim != 1 or len(x) < 3 or not np.isfinite(x).all():
+        raise ValueError("Expected a finite one-dimensional record of at least 3 samples")
+    window = np.hanning(len(x))
+    frequency = np.fft.rfftfreq(len(x), 1 / FS)
+    amplitude = 2 * np.abs(np.fft.rfft((x - x.mean()) * window)) / window.sum()
+    # DC and, for even record lengths, Nyquist have no negative-frequency partner.
+    amplitude[0] *= .5
+    if len(x) % 2 == 0:
+        amplitude[-1] *= .5
+    return frequency, amplitude
+
 def signal_plot(x,name,rpm,out,kind):
-    e=np.abs(hilbert(x));e-=e.mean();w=np.hanning(len(e))
-    f=np.fft.rfftfreq(len(e),1/FS);amp=2*np.abs(np.fft.rfft(e*w))/w.sum()
+    f,amp=amplitude_spectrum(np.abs(hilbert(x)))
     c=NAMES.index(name);target=RATIOS[c]*rpm/60;peak=''
     fig,ax=plt.subplots(1,2,figsize=(11,3.5))
     ax[0].plot(np.arange(L)/FS,x[:L],lw=.65,color='#23658c')
@@ -87,8 +100,17 @@ def real(root,loads,normal_fs,fault_fs,manifest,split,plot_dir=None):
             if n==0:raise ValueError(f'{p}: too short')
             xs.append(r[:n*L].reshape(n,L).astype(np.float32));ys.extend([c]*n)
             rpmkeys=[k for k in mat if k.upper().replace('_','')==f'X{SOURCE_IDS[c]+load:03d}RPM']
-            rpm=float(np.asarray(mat[rpmkeys[0]]).ravel()[0]) if len(rpmkeys)==1 else RPM[load]
-            manifest.append([split,p.name,c,load,key,fs,len(x),len(r),n,rpm,'MAT' if rpmkeys else 'nominal',hashlib.sha256(p.read_bytes()).hexdigest(),hashlib.sha256(x.astype('<f8').tobytes()).hexdigest()])
+            if len(rpmkeys)>1:raise ValueError(f'{p}: ambiguous RPM fields: {rpmkeys}')
+            if rpmkeys:
+                value=np.asarray(mat[rpmkeys[0]])
+                if value.size!=1 or not np.issubdtype(value.dtype,np.number) or np.iscomplexobj(value):
+                    raise ValueError(f'{p}: RPM must be a finite positive real scalar')
+                rpm=float(value.item())
+                if not np.isfinite(rpm) or rpm<=0:raise ValueError(f'{p}: RPM must be a finite positive real scalar')
+                rpm_source='MAT'
+            else:
+                rpm=RPM[load];rpm_source='nominal'
+            manifest.append([split,p.name,c,load,key,fs,len(x),len(r),n,rpm,rpm_source,hashlib.sha256(p.read_bytes()).hexdigest(),hashlib.sha256(x.astype('<f8').tobytes()).hexdigest()])
             provenance.extend([(p.name,i*L) for i in range(n)])
             if plot_dir is not None:
                 plot_dir.mkdir(parents=True,exist_ok=True)
