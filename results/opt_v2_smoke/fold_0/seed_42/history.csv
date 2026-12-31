@@ -1,0 +1,2 @@
+epoch,train_loss,val_accuracy,val_macro_f1,val_noise_macro_f1,selection_score,lr
+1,1.1027005369013005,0.6313559322033898,0.5906992521836112,,0.5906992521836112,0.001

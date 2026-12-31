@@ -1,0 +1,16 @@
+{
+  "seed": 52,
+  "device": "cpu",
+  "torch": "2.16.0+cu132",
+  "best_epoch": 8,
+  "best_selection_score": 0.9982316115052213,
+  "parameters": 17220,
+  "target_fs": 12000,
+  "window": 2048,
+  "classes": [
+    "Normal",
+    "Inner",
+    "Outer",
+    "Ball"
+  ]
+}

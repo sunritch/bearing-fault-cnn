@@ -1,6 +1,6 @@
 # Python virtual environments
 .venv/
-.venv-diagnosis/
+.venv-*/
 venv/
 env/
 
@@ -28,6 +28,11 @@ prepared_reproduce/
 # Reproduced experiment outputs
 results/reproduced/
 results/reproduce_*/
+
+# Local optimization smoke checks only; keep formal optimization CSV/JSON
+# and selected plots trackable (model weights are ignored above).
+/results/opt_smoke*/
+/results/opt_final_check*/
 
 # IDE configuration
 .idea/

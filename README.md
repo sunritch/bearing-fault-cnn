@@ -7,13 +7,27 @@ Four-class rolling bearing fault diagnosis (**Normal**, **Inner**, **Outer**, **
 ```text
 bearing-fault-cnn/
 ├── src/
-│   ├── prepare_cwru.py     # Inspect, resample (48->12 kHz), segment, normalize, and split by load
-│   └── bearing_demo.py     # Signal simulation, 1D-CNN training, and evaluation
-├── data/                   # (Not committed) 16 raw CWRU 48 kHz .mat files
-├── prepared_cwru/          # (*.npz not committed) Preprocessed splits & manifest CSV
-├── results/                # Experiment outputs (plots, history.csv, report.txt)
-├── .python-version         # Python version pinned for uv
-├── requirements.txt        # Python dependencies
+│   ├── prepare_cwru.py         # Legacy preprocessing and load-based split
+│   ├── bearing_demo.py         # Legacy Week 1 simulation and training
+│   ├── bearing_experiment.py   # Verified simulation, CNN/SVM and noise evaluation
+│   ├── download_cwru.py        # Official CWRU download manifest
+│   ├── verify_prepared.py      # Preprocessed data verification
+│   ├── audit_experiments.py    # Historical experiment audit
+│   ├── analyze_results.py      # Experiment result analysis
+│   └── optimize_experiment.py  # V2: multi-seed and cross-load experiments
+├── tests/
+│   └── test_optimize_experiment.py
+├── docs/
+│   ├── diagnosis_readme.md     # Verified reproduction instructions
+│   ├── stage_report.md         # Chinese stage report
+│   └── optimization.md        # V2 experiment protocol and commands
+├── data/                       # (Not committed) 16 raw CWRU MAT files
+├── prepared_cwru/              # Manifest CSV; preprocessed NPZ files ignored
+├── results/                    # Historical and selected new experiment outputs
+├── .python-version
+├── requirements.txt
+├── requirements-diagnosis.txt
+├── requirements-reproduction.txt
 └── .gitignore
 ```
 
@@ -22,7 +36,7 @@ bearing-fault-cnn/
 Make sure [`uv`](https://docs.astral.sh/uv/) is installed, then clone the repository and recreate the environment:
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/sunritch/bearing-fault-cnn.git
 cd bearing-fault-cnn
 
 uv venv
@@ -35,7 +49,7 @@ Verify the environment points to this project's `.venv`:
 uv run python -c "import sys, torch; print(sys.executable, torch.__version__)"
 ```
 
-## 2. Dataset Preparation (CWRU 48 kHz Drive End)
+## 2. Dataset Preparation (CWRU Drive End)
 
 Raw `.mat` files are not included in this repository. Download the 16 required files (`0.007"` fault diameter, outer race centered at `@6:00`, loads `0 / 1 / 2 / 3 HP`) into `data/`:
 
@@ -45,6 +59,12 @@ Raw `.mat` files are not included in this repository. Download the 16 required f
 | Inner (1) | [48k DE Fault Data](https://engineering.case.edu/bearingdatacenter/48k-drive-end-bearing-fault-data) | `IR007_0` ~ `IR007_3` | `Inner_0.mat` ~ `Inner_3.mat` |
 | Outer (2) | [48k DE Fault Data](https://engineering.case.edu/bearingdatacenter/48k-drive-end-bearing-fault-data) | `OR007@6_0` ~ `OR007@6_3` | `Outer_0.mat` ~ `Outer_3.mat` |
 | Ball (3) | [48k DE Fault Data](https://engineering.case.edu/bearingdatacenter/48k-drive-end-bearing-fault-data) | `B007_0` ~ `B007_3` | `Ball_0.mat` ~ `Ball_3.mat` |
+
+The fault records are from the official 48 kHz drive-end page. The normal
+baseline's 48 kHz rate is an explicit assumption of the main protocol, not a
+rate confirmed by the MAT metadata. See the stage report for the sensitivity
+experiment using a 12 kHz normal baseline. The verified reader selects
+`X099_DE_time` from `Normal_2.mat` to exclude the additional duplicate channel.
 
 ## 3. Reproduce Week 1 Results
 
@@ -58,7 +78,7 @@ uv run python src/bearing_demo.py --mode plot --out results/plot_sim
 # 3. Train & evaluate 1D-CNN on synthetic data
 uv run python src/bearing_demo.py --mode sim --epochs 20 --out results/sim_cnn
 
-# 4. Train on CWRU 0/1 HP, validate on 2 HP, test on independent 3 HP
+# 4. Train on CWRU 0/1 HP, validate on 2 HP, test on held-out 3 HP (same bearing set)
 uv run python src/bearing_demo.py --mode cwru --data data --epochs 20 --out results/cwru_cnn
 ```
 
@@ -70,7 +90,9 @@ uv run python src/bearing_demo.py --mode cwru --data data --epochs 20 --out resu
 | Inner | 0.9365 | 1.0000 | 0.9672 | 59 |
 | Outer | 1.0000 | 1.0000 | 1.0000 | 59 |
 | Ball | 1.0000 | 0.9322 | 0.9649 | 59 |
-| **Accuracy / Macro avg** | **0.9841** | **0.9831** | **0.9830** | **236** |
+| **Macro avg** | **0.9841** | **0.9831** | **0.9830** | **236** |
+
+**Historical accuracy: 98.31% (232/236).**
 
 > Only 4 errors occurred on the 236-sample 3 HP test set (all 4 were `Ball` misclassified as `Inner`). This split evaluates cross-load adaptation on the same faulty bearing set rather than generalization to unseen bearings.
 
@@ -82,3 +104,100 @@ The checked extension is described in [Diagnosis experiments and reproduction](d
 New entry point: `src/bearing_experiment.py`; the download script loads the tracked official list in `docs/cwru_download_manifest.csv`. All 16 MAT records use their documented drive-end channel, including X099_DE_time in Normal_2.mat. This extension includes sim/CWRU CNN and SVM, noise augmentation, fixed-model noise evaluation, sampling-rate sensitivity, and an end-to-end audit.
 
 Reproducing the historical README with newer dependencies may give different results. For the checked experiment use its separate CPU environment and follow the reproduction instructions. The original 232/236 result above is a historical result, not the new audit.
+
+## 6. V2 Optimization Experiments
+
+The optional V2 extension adds `src/optimize_experiment.py`, keeping the
+17,220-parameter 1D-CNN and historical scripts/results unchanged. Apply the
+V2 algorithm patch before using this section. It supports:
+
+- Five default independent training seeds (42, 52, 62, 72, 82).
+- Four load rotations with disjoint original records (`--all-loads`).
+- White, colored and sparse-impulse noise; training policies `none`, `white`
+  and `mixed`.
+- Common validation selection rules across augmentation policies: clean
+  Macro-F1 by default, or `--selection robust` for fixed clean/noisy validation.
+- Optional AdamW, learning-rate scheduling, early stopping and CPU/CUDA
+  device selection. SVM is trained once per fold.
+- All models are selected and checkpointed before any test scores are computed.
+
+### Setup and checks
+
+Use the verified CPU reproduction environment in
+[Diagnosis experiments and reproduction](docs/diagnosis_readme.md).
+No new third-party dependency is required by V2. Activate that environment or
+use its Python executable for the commands below; avoid mixing the legacy
+environment with the verified one. Run from the repository root and verify
+the interpreter before training:
+
+```bash
+python -c "import sys, torch; print(sys.executable, torch.__version__)"
+python -m unittest discover -s tests -v
+python src/optimize_experiment.py --help
+```
+
+After placing the 16 MAT files in `data/`, run a one-epoch smoke check.
+The output directory must be new or empty.
+
+```bash
+python src/optimize_experiment.py --seeds 42 --epochs 1 --test-noise white --out results/opt_smoke
+```
+
+This smoke check is for execution and checkpoint verification, not a performance
+benchmark. The local verification suite covers deterministic noise generation,
+data isolation, original MAT reading with generated fixtures, experiment
+orchestration and metrics. The real PyTorch checkpoint test requires PyTorch
+and the original model code. A complete real-data V2 training run must be
+verified separately before reporting new accuracy values.
+
+### Controlled experiments
+
+Run comparisons with the same seeds, load split, validation selection, epoch
+budget and test conditions. Use new output directories for each run.
+
+```bash
+# No augmentation
+python src/optimize_experiment.py --out results/opt_baseline
+
+# White-noise augmentation
+python src/optimize_experiment.py --augmentation white --out results/opt_white
+
+# Mixed-noise augmentation
+python src/optimize_experiment.py --augmentation mixed --out results/opt_mixed
+
+# Four load rotations
+python src/optimize_experiment.py --all-loads --augmentation mixed --out results/opt_cross_load
+```
+
+To compare robust validation selection, pass `--selection robust` to every
+compared run. Change optimizer, scheduler or epoch count separately if the
+goal is an ablation rather than a combined optimization. Full settings and
+limitations are described in [V2 optimization protocol](docs/optimization.md).
+
+### Output files and version control
+
+| Output | Meaning |
+| :--- | :--- |
+| `config.json`, `source_manifest.csv` | Settings, seeds and source-record provenance |
+| `fold_N/split.json` | Load allocation and class counts |
+| `fold_N/seed_*/history.csv`, `checkpoint.json` | Learning curves as CSV and selection metadata |
+| `fold_N/seed_*/cnn.pt`, `fold_N/svm.joblib` | Local model weights (ignored) |
+| `metrics.csv` | Per-model accuracy, Macro-F1, noise seed and confusion matrix |
+| `summary.csv` | Means, training-seed SD and within-model noise-seed SD |
+
+Raw MAT data, NPZ files, weights, virtual environments and smoke-check
+directories are ignored. Formal optimization CSV/JSON outputs and selected
+plots can be committed after verification; the V2 runner itself writes
+CSV/JSON metrics, not plot images. Existing tracked historical files are
+unaffected by ignore rules.
+
+### Interpretation
+
+The Week 1 baseline, verified historical experiments and new V2 experiments
+have different protocols and must be reported separately. V2 does not yet
+establish an improvement until real-data training and evaluation have been
+completed. Rotated CWRU loads retain the same bearing specimens, so they
+assess cross-load performance rather than unseen-bearing generalization.
+Gaussian, colored and impulsive added noise are modeled perturbations, not
+measured industrial noise; the normal baseline sampling-rate assumption
+also remains a limitation. Do not use test scores to tune the models.

@@ -1,0 +1,54 @@
+{
+  "data": "data",
+  "out": "results/opt_baseline",
+  "seeds": [
+    42,
+    52,
+    62,
+    72,
+    82
+  ],
+  "epochs": 20,
+  "batch_size": 64,
+  "threads": 2,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "optimizer": "adam",
+  "scheduler": false,
+  "patience": 0,
+  "augmentation": "none",
+  "test_noise": [
+    "white",
+    "colored",
+    "impulse"
+  ],
+  "all_loads": false,
+  "normal_fs": 48000,
+  "fault_fs": 48000,
+  "device": "cpu",
+  "deterministic": true,
+  "folds": [
+    [
+      [
+        0,
+        1
+      ],
+      2,
+      3
+    ]
+  ],
+  "python": "3.11.18",
+  "numpy": "2.4.6",
+  "torch": "2.16.0+cu132",
+  "val_noise_seeds": [
+    5001,
+    5002,
+    5003
+  ],
+  "test_noise_seeds": [
+    101,
+    102,
+    103
+  ],
+  "note": "Exploratory CWRU same-bearing cross-load tests"
+}

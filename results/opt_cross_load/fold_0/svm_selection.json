@@ -1,0 +1,17 @@
+{
+  "selected_C": 1,
+  "candidates": [
+    {
+      "C": 1,
+      "val_macro_f1": 1.0
+    },
+    {
+      "C": 10,
+      "val_macro_f1": 1.0
+    },
+    {
+      "C": 100,
+      "val_macro_f1": 1.0
+    }
+  ]
+}
